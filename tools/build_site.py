@@ -100,6 +100,34 @@ def render_pdf(pdf_path, out_dir):
     return doc.page_count, outline
 
 
+MONTHS = {m: i for i, m in enumerate(
+    "jan feb mar apr may jun jul aug sep oct nov dec".split(), 1)}
+
+
+def parse_date(text):
+    """Turn what people type in the Date column into YYYY-MM-DD (or '' if unknown).
+    Accepts 2026-12-07, 7/12/2026 (day first), 7 Dec 2026, December 2026, 2026."""
+    t = str(text or "").strip().lower()
+    if not t:
+        return ""
+    m = re.match(r"(\d{4})[-/.](\d{1,2})(?:[-/.](\d{1,2}))?", t)
+    if m:
+        y, mo, d = int(m.group(1)), int(m.group(2)), int(m.group(3) or 1)
+        return f"{y:04d}-{mo:02d}-{d:02d}"
+    m = re.match(r"(\d{1,2})[-/.](\d{1,2})[-/.](\d{2,4})", t)
+    if m:
+        a, b, y = int(m.group(1)), int(m.group(2)), int(m.group(3))
+        d, mo = (b, a) if b > 12 else (a, b)          # day first unless impossible
+        y += 2000 if y < 100 else 0
+        return f"{y:04d}-{mo:02d}-{d:02d}"
+    y = re.search(r"(\d{4})", t)
+    mo = next((n for k, n in MONTHS.items() if re.search(r"\b" + k, t)), None)
+    d = re.search(r"\b(\d{1,2})(?:st|nd|rd|th)?\b", re.sub(r"\d{4}", "", t))
+    if y:
+        return f"{int(y.group(1)):04d}-{mo or 1:02d}-{int(d.group(1)) if d and mo else 1:02d}"
+    return ""
+
+
 def parse_contents(text):
     """'2 Pastor's Word; 3 Contents; 10 Induction'  ->  [{page, title}, ...]"""
     out = []
@@ -140,7 +168,7 @@ def local_magazines():
             problems.append(f"magazines/{d.name}: {e}")
             shutil.rmtree(out, ignore_errors=True)
             continue
-        meta.update(slug=slug, pages=n)
+        meta.update(slug=slug, pages=n, date=parse_date(meta.get("date")), order=0)
         mags.append(meta)
         print(f"  local  {slug}: {n} pages")
     return mags
@@ -179,10 +207,12 @@ def sheet_magazines(csv_url, taken):
             continue
         meta = {
             "slug": slug, "title": title, "edition": r.get("edition", ""), "group": r.get("group", ""),
-            "date": r.get("date", ""), "description": r.get("description", ""),
+            "date": parse_date(r.get("date")), "order": 1000 + n, "description": r.get("description", ""),
             "featured": yes(r.get("featured")), "pages": pages, "pdf": "magazine.pdf",
             "contents": parse_contents(r.get("contents")) or outline,
         }
+        if not meta["date"]:
+            problems.append(f"Sheet row {n} ({title}): no Date, so it is listed last (use YYYY-MM-DD)")
         taken.add(slug)
         mags.append(meta)
         print(f"  sheet  {slug}: {pages} pages")
@@ -206,7 +236,9 @@ def main():
     print("Building magazines:")
     mags = local_magazines()
     mags += sheet_magazines(cfg.get("sheet_csv_url", ""), {m["slug"] for m in mags})
-    mags.sort(key=lambda m: m.get("date", ""), reverse=True)
+    # Newest first: by Date, and when two share a date the one added later
+    # (lower down the sheet) wins.  A "Featured = Yes" row is pinned on top.
+    mags.sort(key=lambda m: (m.get("date") or "", m.get("order", 0)), reverse=True)
     mags.sort(key=lambda m: not m.get("featured"))
 
     reader = (SRC_SITE / "reader.html").read_text(encoding="utf-8")

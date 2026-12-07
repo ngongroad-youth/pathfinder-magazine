@@ -23,11 +23,11 @@ Anyone with edit access to the library Google Sheet can add a magazine:
    | **Title** | Magazine title |
    | **Edition** | e.g. `December 2026` or `Issue 2` |
    | **Group** | e.g. `Pathfinders`, `Youth`, `Adventurers`, `Ambassadors` (used for the filter buttons) |
-   | **Date** | `YYYY-MM-DD` (newest appears first) |
+   | **Date** | Publication date, e.g. `2026-12-20` or `20 Dec 2026`. The newest magazine is shown large at the top automatically; same date → the row lower down the sheet wins |
    | **PDF Link** | the Drive link from step 1 |
    | **Description** | one or two sentences (optional) |
    | **Contents** | optional, e.g. `2 Welcome; 4 The Dinner; 10 Photo Gallery` |
-   | **Featured** | `Yes` to show it large at the top of the page (optional) |
+   | **Featured** | Leave blank normally. `Yes` pins that magazine on top even when newer ones arrive (remove it to un-pin) |
 
 3. **Publish:** the site checks the sheet every 6 hours by itself.
    To publish straight away, open the **Actions** tab > **Publish magazine library** > **Run workflow**.

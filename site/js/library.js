@@ -8,7 +8,7 @@
   function link(m) { return "m/" + m.slug + "/"; }
 
   function featured() {
-    var f = MAGS.filter(function (m) { return m.featured; })[0] || MAGS[0];
+    var f = MAGS[0];   // already sorted: pinned first, then newest
     if (!f) { return; }
     if (window.__legacyHash) { location.replace(link(f) + window.__legacyHash); return; }
     var el = $("featured");
