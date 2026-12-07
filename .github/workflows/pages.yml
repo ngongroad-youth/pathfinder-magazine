@@ -4,6 +4,8 @@ on:
   push:
     branches: [main]
   workflow_dispatch:          # "Run workflow" button: publish new sheet rows straight away
+  repository_dispatch:        # the "Publish now" menu inside the Google Sheet
+    types: [sheet-updated]
   schedule:
     - cron: "15 */6 * * *"    # also checks the Google Sheet every 6 hours
 
@@ -25,10 +27,20 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
+          cache: pip
+
+      - name: Reuse page images from earlier runs
+        uses: actions/cache@v4
+        with:
+          path: .cache
+          key: render-${{ github.run_id }}
+          restore-keys: render-
 
       - name: Build the library (Google Sheet + magazines folder)
+        env:
+          SHEET_CSV: ${{ github.event.client_payload.csv }}
         run: |
-          pip install pymupdf pillow
+          pip install -r requirements.txt
           python tools/build_site.py
 
       - uses: actions/configure-pages@v5

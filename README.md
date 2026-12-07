@@ -30,7 +30,9 @@ Anyone with edit access to the library Google Sheet can add a magazine:
    | **Featured** | Leave blank normally. `Yes` pins that magazine on top even when newer ones arrive (remove it to un-pin) |
 
 3. **Publish:** the site checks the sheet every 6 hours by itself.
-   To publish straight away, open the **Actions** tab > **Publish magazine library** > **Run workflow**.
+   To publish straight away, use the sheet's **📚 Magazines > Publish now** menu
+   (set up once: [tools/google-sheet/README.md](tools/google-sheet/README.md)),
+   or open the **Actions** tab > **Publish magazine library** > **Run workflow**.
 
 **Tips**
 - Export PDFs from InDesign with **Smallest File Size** (bleed and crop marks are trimmed automatically).

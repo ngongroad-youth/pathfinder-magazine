@@ -12,8 +12,11 @@ Sources of magazines
 
 Usage:  python tools/build_site.py          (needs: pip install pymupdf pillow)
 """
+import concurrent.futures
 import csv
+import hashlib
 import html
+import os
 import io
 import json
 import pathlib
@@ -26,10 +29,12 @@ import urllib.request
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 SRC_SITE = ROOT / "site"
 OUT = ROOT / "_site"
+CACHE = ROOT / ".cache" / "render"   # kept between runs by GitHub Actions: unchanged PDFs are not re-rendered
 PAGE_W, THUMB_W = 1240, 248
 UA = {"User-Agent": "Mozilla/5.0 (magazine-library-builder)"}
 
 problems = []          # shown at the end of the build log
+used_cache = set()     # cache entries used this run; the rest are deleted
 
 
 # ---------------------------------------------------------------- helpers
@@ -128,6 +133,24 @@ def parse_date(text):
     return ""
 
 
+def render_cached(pdf_path, out_dir):
+    """render_pdf, but reuse the images from an earlier run if the PDF is unchanged."""
+    key = hashlib.sha256(pdf_path.read_bytes()).hexdigest()[:24] + f"-{PAGE_W}"
+    hit = CACHE / key
+    used_cache.add(key)
+    if (hit / "info.json").exists():
+        for sub in ("pages", "thumbs"):
+            shutil.copytree(hit / sub, out_dir / sub, dirs_exist_ok=True)
+        info = json.loads((hit / "info.json").read_text())
+        return info["pages"], info["outline"]
+    n, outline = render_pdf(pdf_path, out_dir)
+    hit.mkdir(parents=True, exist_ok=True)
+    for sub in ("pages", "thumbs"):
+        shutil.copytree(out_dir / sub, hit / sub, dirs_exist_ok=True)
+    (hit / "info.json").write_text(json.dumps({"pages": n, "outline": outline}))
+    return n, outline
+
+
 def parse_contents(text):
     """'2 Pastor's Word; 3 Contents; 10 Induction'  ->  [{page, title}, ...]"""
     out = []
@@ -156,7 +179,7 @@ def local_magazines():
             if pdf.exists():
                 for sub in ("pages", "thumbs"):
                     shutil.rmtree(out / sub, ignore_errors=True)
-                n, outline = render_pdf(pdf, out)
+                n, outline = render_cached(pdf, out)
                 meta["pdf"] = "magazine.pdf"
                 meta.setdefault("contents", outline)
             else:
@@ -176,15 +199,19 @@ def local_magazines():
 
 def sheet_magazines(csv_url, taken):
     mags = []
-    if not csv_url:
+    if not csv_url and not os.environ.get("SHEET_CSV"):
         return mags
-    try:
-        text = fetch(csv_url).decode("utf-8-sig")
-    except Exception as e:  # noqa: BLE001
-        problems.append(f"Google Sheet could not be read: {e}")
-        return mags
-    rows = list(csv.DictReader(io.StringIO(text)))
-    for n, row in enumerate(rows, 2):
+    text = os.environ.get("SHEET_CSV", "").strip()     # sent straight from the sheet's Publish button
+    if text:
+        print("  (using the rows sent by the sheet's Publish button)")
+    else:
+        try:
+            text = fetch(csv_url).decode("utf-8-sig")
+        except Exception as e:  # noqa: BLE001
+            problems.append(f"Google Sheet could not be read: {e}")
+            return mags
+    rows = []
+    for n, row in enumerate(csv.DictReader(io.StringIO(text)), 2):
         r = {re.sub(r"[^a-z]", "", (k or "").lower()): (v or "").strip() for k, v in row.items()}
         title, link = r.get("title", ""), r.get("pdflink") or r.get("link") or r.get("pdf", "")
         if not yes(r.get("show")) or not title:
@@ -196,11 +223,28 @@ def sheet_magazines(csv_url, taken):
         base, k = slug, 2
         while slug in taken:
             slug, k = f"{base}-{k}", k + 1
+        taken.add(slug)
+        rows.append((n, r, title, link, slug))
+
+    def get(item):                          # download every PDF at the same time
+        n, r, title, link, slug = item
         out = OUT / "m" / slug
         out.mkdir(parents=True, exist_ok=True)
         try:
             download_pdf(link, out / "magazine.pdf")
-            pages, outline = render_pdf(out / "magazine.pdf", out)
+            return None
+        except Exception as e:  # noqa: BLE001
+            return e
+
+    with concurrent.futures.ThreadPoolExecutor(8) as pool:
+        errors = list(pool.map(get, rows))
+
+    for (n, r, title, link, slug), err in zip(rows, errors):
+        out = OUT / "m" / slug
+        try:
+            if err:
+                raise err
+            pages, outline = render_cached(out / "magazine.pdf", out)
         except Exception as e:  # noqa: BLE001
             problems.append(f"Sheet row {n} ({title}): {e}")
             shutil.rmtree(out, ignore_errors=True)
@@ -213,7 +257,6 @@ def sheet_magazines(csv_url, taken):
         }
         if not meta["date"]:
             problems.append(f"Sheet row {n} ({title}): no Date, so it is listed last (use YYYY-MM-DD)")
-        taken.add(slug)
         mags.append(meta)
         print(f"  sheet  {slug}: {pages} pages")
     return mags
@@ -270,9 +313,13 @@ def main():
     })
     (OUT / "index.html").write_text(index, encoding="utf-8")
 
+    if CACHE.exists():                       # forget page images of PDFs no longer in use
+        for d in CACHE.iterdir():
+            if d.name not in used_cache:
+                shutil.rmtree(d, ignore_errors=True)
     print(f"\n{len(mags)} magazine(s) published.")
     if problems:
-        print("\nPROBLEMS (these magazines were skipped):")
+        print("\nPROBLEMS (fix these in the sheet):")
         for p in problems:
             print("  - " + p)
         if not mags:
