@@ -1,5 +1,5 @@
-/* Crowned Eagle flipbook - a small, dependency-free page-turning viewer.
-   Pages are images in /pages (page-01.jpg ...); settings come from pages.json. */
+/* Page-turning magazine reader (no external libraries).
+   Each magazine folder holds pages/page-01.jpg ..., thumbs/... and meta.json. */
 (function () {
   "use strict";
 
@@ -280,8 +280,8 @@
   // ---------------------------------------------------------------- start
   function start() {
     N = CFG.pages || 36;
-    document.title = CFG.title + " · SDA Church Ngong Road";
     if (CFG.pdf) { var d = $("btnDownload"); d.href = CFG.pdf; d.hidden = false; }
+    if (!CFG.contents || !CFG.contents.length) { $("btnContents").hidden = true; }
     buildContents();
     bind();
     layout();
@@ -290,7 +290,7 @@
     first.src = src(firstPage(vi));
   }
 
-  fetch("pages.json", { cache: "no-cache" })
+  fetch("meta.json", { cache: "no-cache" })
     .then(function (r) { return r.json(); })
     .then(function (j) { CFG = Object.assign(CFG, j); })
     .catch(function () {})

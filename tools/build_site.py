@@ -1,0 +1,251 @@
+"""Build the magazine library website into _site/.
+
+Sources of magazines
+  1. Folders in magazines/<slug>/  (committed to this repo)
+       meta.json            title, edition, group, date, description, contents...
+       magazine.pdf         optional - pages are made from it
+       pages/, thumbs/      optional - ready-made page images (used if there is no PDF)
+       logo.jpg / logo.png  optional - small logo shown in the reader header
+  2. Rows of the Google Sheet whose "published to the web" CSV link is in
+     library.config.json  ("sheet_csv_url").  Each row with Show = Yes is
+     downloaded from its PDF Link (Google Drive "Anyone with the link") and added.
+
+Usage:  python tools/build_site.py          (needs: pip install pymupdf pillow)
+"""
+import csv
+import html
+import io
+import json
+import pathlib
+import re
+import shutil
+import sys
+import urllib.parse
+import urllib.request
+
+ROOT = pathlib.Path(__file__).resolve().parent.parent
+SRC_SITE = ROOT / "site"
+OUT = ROOT / "_site"
+PAGE_W, THUMB_W = 1240, 248
+UA = {"User-Agent": "Mozilla/5.0 (magazine-library-builder)"}
+
+problems = []          # shown at the end of the build log
+
+
+# ---------------------------------------------------------------- helpers
+def slugify(text):
+    s = re.sub(r"[^a-z0-9]+", "-", str(text).lower()).strip("-")
+    return s[:60] or "magazine"
+
+
+def yes(v):
+    return str(v or "").strip().lower() in ("yes", "y", "true", "1", "show", "x")
+
+
+def fetch(url, timeout=120):
+    req = urllib.request.Request(url, headers=UA)
+    with urllib.request.urlopen(req, timeout=timeout) as r:
+        return r.read()
+
+
+def drive_file_id(url):
+    for pat in (r"/file/d/([\w-]{10,})", r"[?&]id=([\w-]{10,})", r"/d/([\w-]{10,})"):
+        m = re.search(pat, url)
+        if m:
+            return m.group(1)
+    return None
+
+
+def download_pdf(url, dest):
+    """Download a PDF from a Google Drive share link (or any direct https link)."""
+    fid = drive_file_id(url) if "google." in url else None
+    last = "download failed"
+    if fid:
+        tries = [f"https://drive.usercontent.google.com/download?id={fid}&export=download&confirm=t",
+                 f"https://drive.google.com/uc?export=download&id={fid}&confirm=t"]
+    else:
+        tries = [url]
+    for u in tries:
+        try:
+            data = fetch(u, timeout=300)
+        except Exception as e:  # noqa: BLE001
+            last = str(e)
+            continue
+        if data[:5] == b"%PDF-":
+            dest.write_bytes(data)
+            return True
+        last = "the link did not return a PDF (is the file shared as 'Anyone with the link'?)"
+    raise RuntimeError(last)
+
+
+def render_pdf(pdf_path, out_dir):
+    """Write pages/ and thumbs/ images for a PDF. Returns (page_count, outline)."""
+    import fitz  # PyMuPDF
+    from PIL import Image
+
+    doc = fitz.open(pdf_path)
+    (out_dir / "pages").mkdir(parents=True, exist_ok=True)
+    (out_dir / "thumbs").mkdir(parents=True, exist_ok=True)
+    for i, page in enumerate(doc, 1):
+        trim = page.trimbox
+        if trim.width < page.mediabox.width - 1 or trim.height < page.mediabox.height - 1:
+            page.set_cropbox(trim)                       # remove bleed and crop marks
+        zoom = PAGE_W / page.rect.width
+        pix = page.get_pixmap(matrix=fitz.Matrix(zoom, zoom), alpha=False)
+        img = Image.open(io.BytesIO(pix.tobytes("png"))).convert("RGB")
+        img.save(out_dir / "pages" / f"page-{i:02d}.jpg", quality=82, optimize=True, progressive=True)
+        t = img.resize((THUMB_W, round(img.height * THUMB_W / img.width)), Image.LANCZOS)
+        t.save(out_dir / "thumbs" / f"page-{i:02d}.jpg", quality=75, optimize=True)
+    outline = [{"page": p, "title": t} for lvl, t, p in doc.get_toc() if lvl == 1 and p > 0]
+    return doc.page_count, outline
+
+
+def parse_contents(text):
+    """'2 Pastor's Word; 3 Contents; 10 Induction'  ->  [{page, title}, ...]"""
+    out = []
+    for part in re.split(r"[;\n]+", str(text or "")):
+        m = re.match(r"\s*(?:p\.?\s*)?(\d+)\s*[-:.)]?\s*(.+?)\s*$", part)
+        if m:
+            out.append({"page": int(m.group(1)), "title": m.group(2)})
+    return out
+
+
+# ---------------------------------------------------------------- magazines
+def local_magazines():
+    mags = []
+    for d in sorted((ROOT / "magazines").glob("*/")):
+        meta_path = d / "meta.json"
+        if not meta_path.exists():
+            continue
+        meta = json.loads(meta_path.read_text(encoding="utf-8"))
+        if meta.get("show") is False:
+            continue
+        slug = meta.get("slug") or d.name
+        out = OUT / "m" / slug
+        shutil.copytree(d, out, dirs_exist_ok=True, ignore=shutil.ignore_patterns("meta.json"))
+        pdf = d / "magazine.pdf"
+        try:
+            if pdf.exists():
+                for sub in ("pages", "thumbs"):
+                    shutil.rmtree(out / sub, ignore_errors=True)
+                n, outline = render_pdf(pdf, out)
+                meta["pdf"] = "magazine.pdf"
+                meta.setdefault("contents", outline)
+            else:
+                n = len(list((out / "pages").glob("page-*.jpg")))
+                meta.setdefault("pdf", None)
+            if not n:
+                raise RuntimeError("no pages found (add magazine.pdf or pages/)")
+        except Exception as e:  # noqa: BLE001
+            problems.append(f"magazines/{d.name}: {e}")
+            shutil.rmtree(out, ignore_errors=True)
+            continue
+        meta.update(slug=slug, pages=n)
+        mags.append(meta)
+        print(f"  local  {slug}: {n} pages")
+    return mags
+
+
+def sheet_magazines(csv_url, taken):
+    mags = []
+    if not csv_url:
+        return mags
+    try:
+        text = fetch(csv_url).decode("utf-8-sig")
+    except Exception as e:  # noqa: BLE001
+        problems.append(f"Google Sheet could not be read: {e}")
+        return mags
+    rows = list(csv.DictReader(io.StringIO(text)))
+    for n, row in enumerate(rows, 2):
+        r = {re.sub(r"[^a-z]", "", (k or "").lower()): (v or "").strip() for k, v in row.items()}
+        title, link = r.get("title", ""), r.get("pdflink") or r.get("link") or r.get("pdf", "")
+        if not yes(r.get("show")) or not title:
+            continue
+        if not link:
+            problems.append(f"Sheet row {n} ({title}): no PDF Link")
+            continue
+        slug = slugify(r.get("slug") or f"{title} {r.get('edition', '')}")
+        base, k = slug, 2
+        while slug in taken:
+            slug, k = f"{base}-{k}", k + 1
+        out = OUT / "m" / slug
+        out.mkdir(parents=True, exist_ok=True)
+        try:
+            download_pdf(link, out / "magazine.pdf")
+            pages, outline = render_pdf(out / "magazine.pdf", out)
+        except Exception as e:  # noqa: BLE001
+            problems.append(f"Sheet row {n} ({title}): {e}")
+            shutil.rmtree(out, ignore_errors=True)
+            continue
+        meta = {
+            "slug": slug, "title": title, "edition": r.get("edition", ""), "group": r.get("group", ""),
+            "date": r.get("date", ""), "description": r.get("description", ""),
+            "featured": yes(r.get("featured")), "pages": pages, "pdf": "magazine.pdf",
+            "contents": parse_contents(r.get("contents")) or outline,
+        }
+        taken.add(slug)
+        mags.append(meta)
+        print(f"  sheet  {slug}: {pages} pages")
+    return mags
+
+
+# ---------------------------------------------------------------- pages
+def fill(template, values):
+    for k, v in values.items():
+        template = template.replace("{{" + k + "}}", v)
+    return template
+
+
+def main():
+    cfg = json.loads((ROOT / "library.config.json").read_text(encoding="utf-8"))
+    site_url = cfg.get("site_url", "").rstrip("/") + "/"
+    shutil.rmtree(OUT, ignore_errors=True)
+    shutil.copytree(SRC_SITE, OUT, ignore=shutil.ignore_patterns("reader.html"))
+    (OUT / ".nojekyll").write_text("")
+
+    print("Building magazines:")
+    mags = local_magazines()
+    mags += sheet_magazines(cfg.get("sheet_csv_url", ""), {m["slug"] for m in mags})
+    mags.sort(key=lambda m: m.get("date", ""), reverse=True)
+    mags.sort(key=lambda m: not m.get("featured"))
+
+    reader = (SRC_SITE / "reader.html").read_text(encoding="utf-8")
+    esc = lambda s: html.escape(str(s or ""), quote=True)   # noqa: E731
+    for m in mags:
+        folder = OUT / "m" / m["slug"]
+        logo = next((p.name for p in folder.glob("logo.*")), None)
+        (folder / "meta.json").write_text(json.dumps(m, ensure_ascii=False, indent=2), encoding="utf-8")
+        page = fill(reader, {
+            "TITLE": esc(m["title"]), "TITLE_HTML": esc(m["title"]),
+            "EDITION": esc(m.get("edition") or m.get("group") or ""),
+            "DESC": esc(m.get("description") or m["title"]),
+            "SITE_TITLE": esc(cfg.get("site_title", "Magazines")), "CHURCH": esc(cfg.get("church", "")),
+            "OG_IMAGE": f"{site_url}m/{m['slug']}/pages/page-01.jpg", "URL": f"{site_url}m/{m['slug']}/",
+            "ROOT": "../../", "LOGO": logo or "../../assets/logo.svg", "PAGES": str(m["pages"]),
+        })
+        (folder / "index.html").write_text(page, encoding="utf-8")
+
+    lib = {"title": cfg.get("site_title"), "magazines": [
+        {k: m.get(k) for k in ("slug", "title", "edition", "group", "date", "description", "featured", "pages", "pdf")}
+        for m in mags]}
+    (OUT / "library.json").write_text(json.dumps(lib, ensure_ascii=False, indent=2), encoding="utf-8")
+
+    first = mags[0]["slug"] if mags else ""
+    index = fill((SRC_SITE / "index.html").read_text(encoding="utf-8"), {
+        "SITE_TITLE": esc(cfg.get("site_title", "Magazines")), "SITE_TAGLINE": esc(cfg.get("site_tagline", "")),
+        "CHURCH": esc(cfg.get("church", "")), "SITE_URL": site_url,
+        "OG_IMAGE": f"{site_url}m/{first}/pages/page-01.jpg" if first else "",
+    })
+    (OUT / "index.html").write_text(index, encoding="utf-8")
+
+    print(f"\n{len(mags)} magazine(s) published.")
+    if problems:
+        print("\nPROBLEMS (these magazines were skipped):")
+        for p in problems:
+            print("  - " + p)
+        if not mags:
+            sys.exit(1)
+
+
+if __name__ == "__main__":
+    main()

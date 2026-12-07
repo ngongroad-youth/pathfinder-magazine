@@ -1,9 +1,11 @@
-name: Publish flipbook
+name: Publish magazine library
 
 on:
   push:
     branches: [main]
-  workflow_dispatch:
+  workflow_dispatch:          # "Run workflow" button: publish new sheet rows straight away
+  schedule:
+    - cron: "15 */6 * * *"    # also checks the Google Sheet every 6 hours
 
 permissions:
   contents: read
@@ -24,20 +26,16 @@ jobs:
         with:
           python-version: "3.12"
 
-      - name: Turn magazine.pdf into page images
+      - name: Build the library (Google Sheet + magazines folder)
         run: |
-          if [ -f magazine.pdf ]; then
-            pip install pymupdf pillow
-            python tools/render_pages.py magazine.pdf
-          else
-            echo "No magazine.pdf yet - publishing the page images already in the repo."
-          fi
+          pip install pymupdf pillow
+          python tools/build_site.py
 
       - uses: actions/configure-pages@v5
 
       - uses: actions/upload-pages-artifact@v3
         with:
-          path: .
+          path: _site
 
   deploy:
     needs: build

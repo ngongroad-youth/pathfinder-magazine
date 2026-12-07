@@ -47,6 +47,7 @@ svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width:
 .brand-text { display: flex; flex-direction: column; min-width: 0; }
 .brand-title { font-family: "Anton", Impact, "Arial Narrow", sans-serif; font-size: 24px; letter-spacing: .5px; line-height: 1; text-transform: uppercase; }
 .brand-title b { color: var(--gold); font-weight: 400; }
+.brand-title { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .brand-sub { font-size: 11px; letter-spacing: 2px; text-transform: uppercase; opacity: .8; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .top-actions { display: flex; gap: 8px; }
 .pill {
@@ -152,7 +153,9 @@ main#stage {
   flex: 0 0 auto; text-align: center; font-size: 11px; letter-spacing: 1.5px; text-transform: uppercase;
   opacity: .6; padding: 2px 10px 10px;
 }
-.foot span:first-child { color: var(--gold); text-transform: none; font-style: italic; letter-spacing: .3px; font-size: 13px; }
+.foot a { color: var(--gold); text-decoration: none; font-weight: 700; }
+.back { display: grid; place-items: center; width: 34px; height: 34px; border-radius: 50%; background: rgba(255,255,255,.12); flex: 0 0 auto; }
+.brand:hover .back { background: var(--gold); color: var(--navy); }
 .foot .dot { margin: 0 8px; }
 
 /* panels */

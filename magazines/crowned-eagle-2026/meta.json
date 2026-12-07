@@ -1,8 +1,10 @@
 {
   "title": "Crowned Eagle Pathfinder Club Magazine",
-  "subtitle": "Special Edition • December 2026",
-  "pages": 36,
-  "pdf": null,
+  "edition": "Special Edition • December 2026",
+  "group": "Pathfinders",
+  "date": "2026-12-07",
+  "featured": true,
+  "description": "Camporees, candles, baptisms and a whole lot of Pathfinder spirit: the story of the Crowned Eagles, 2023–2026.",
   "contents": [
     { "page": 1,  "title": "Cover" },
     { "page": 2,  "title": "From the Pastor’s Desk" },

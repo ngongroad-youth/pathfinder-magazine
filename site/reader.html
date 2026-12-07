@@ -3,33 +3,34 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <title>Crowned Eagle Pathfinder Club Magazine &middot; SDA Church Ngong Road</title>
-  <meta name="description" content="The Crowned Eagle Pathfinder Club magazine: camporees, ceremonies, baptisms and memories from SDA Church Ngong Road, Nairobi.">
+  <title>{{TITLE}} &middot; {{SITE_TITLE}}</title>
+  <meta name="description" content="{{DESC}}">
   <meta name="theme-color" content="#0b2a6b">
 
-  <!-- Link previews (WhatsApp, Facebook, etc.). Update the URLs if the site address changes. -->
-  <meta property="og:type" content="website">
-  <meta property="og:title" content="Crowned Eagle Pathfinder Club Magazine">
-  <meta property="og:description" content="Flip through our story: camporees, candles, baptisms and a whole lot of Pathfinder spirit.">
-  <meta property="og:image" content="https://ngongroad-youth.github.io/pathfinder-magazine/pages/page-01.jpg">
-  <meta property="og:url" content="https://ngongroad-youth.github.io/pathfinder-magazine/">
+  <!-- link previews (WhatsApp, Facebook...) - filled in by tools/build_site.py -->
+  <meta property="og:type" content="book">
+  <meta property="og:title" content="{{TITLE}}">
+  <meta property="og:description" content="{{DESC}}">
+  <meta property="og:image" content="{{OG_IMAGE}}">
+  <meta property="og:url" content="{{URL}}">
   <meta name="twitter:card" content="summary_large_image">
 
-  <link rel="icon" href="assets/crest.jpg">
+  <link rel="icon" href="{{LOGO}}">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Anton&family=Montserrat:wght@400;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="css/flipbook.css">
+  <link rel="stylesheet" href="{{ROOT}}css/flipbook.css">
 </head>
 <body>
   <div class="beads" aria-hidden="true"></div>
 
   <header class="top">
-    <a class="brand" href="./" aria-label="Crowned Eagle Pathfinder Club magazine home">
-      <img src="assets/crest.jpg" alt="" class="crest">
+    <a class="brand" href="{{ROOT}}" aria-label="Back to the magazine library">
+      <span class="back" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></span>
+      <img src="{{LOGO}}" alt="" class="crest">
       <span class="brand-text">
-        <span class="brand-title">Crowned <b>Eagle</b></span>
-        <span class="brand-sub">Pathfinder Club Magazine &middot; SDA Church Ngong Road</span>
+        <span class="brand-title">{{TITLE_HTML}}</span>
+        <span class="brand-sub">{{EDITION}}</span>
       </span>
     </a>
     <div class="top-actions">
@@ -44,7 +45,7 @@
 
   <main id="stage" aria-label="Magazine">
     <div id="loading" class="loading">
-      <img src="assets/crest.jpg" alt="">
+      <img src="{{LOGO}}" alt="">
       <p>Opening the magazine&hellip;</p>
     </div>
     <div id="book" class="book" hidden>
@@ -65,7 +66,7 @@
     <button id="btnPrev" type="button" aria-label="Previous page"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button>
     <label class="pageno">
       <input id="pageInput" type="text" inputmode="numeric" aria-label="Go to page" value="1">
-      <span id="pageTotal">/ 36</span>
+      <span id="pageTotal">/ {{PAGES}}</span>
     </label>
     <button id="btnNext" type="button" aria-label="Next page"><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button>
     <button id="btnLast" type="button" aria-label="Last page"><svg viewBox="0 0 24 24"><path d="M6 5l7 7-7 7M18 5v14"/></svg></button>
@@ -97,11 +98,11 @@
   <div id="toast" class="toast" role="status" hidden></div>
 
   <footer class="foot">
-    <span>&ldquo;The love of Christ compels me&rdquo;</span>
+    <a href="{{ROOT}}">&larr; All magazines</a>
     <span class="dot">&bull;</span>
-    <span>Crowned Eagle Pathfinder Club &middot; SDA Church Ngong Road, Nairobi</span>
+    <span>{{CHURCH}}</span>
   </footer>
 
-  <script src="js/flipbook.js"></script>
+  <script src="{{ROOT}}js/flipbook.js"></script>
 </body>
 </html>

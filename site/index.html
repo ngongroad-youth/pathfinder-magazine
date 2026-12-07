@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>{{SITE_TITLE}}</title>
+  <meta name="description" content="{{SITE_TAGLINE}}">
+  <meta name="theme-color" content="#0b2a6b">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="{{SITE_TITLE}}">
+  <meta property="og:description" content="{{SITE_TAGLINE}}">
+  <meta property="og:image" content="{{OG_IMAGE}}">
+  <meta property="og:url" content="{{SITE_URL}}">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="icon" href="assets/logo.svg">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Anton&family=Montserrat:wght@400;600;700&family=Lora:ital@1&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/library.css">
+</head>
+<body>
+  <div class="beads" aria-hidden="true"></div>
+  <header class="lib-top">
+    <a class="brand" href="./">
+      <img src="assets/logo.svg" alt="" class="logo">
+      <span class="brand-text">
+        <span class="brand-title" id="siteTitle">{{SITE_TITLE}}</span>
+        <span class="brand-sub" id="siteChurch">{{CHURCH}}</span>
+      </span>
+    </a>
+    <label class="search">
+      <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
+      <input id="q" type="search" placeholder="Search magazines" aria-label="Search magazines">
+    </label>
+  </header>
+
+  <main class="lib">
+    <section id="featured" class="featured" hidden></section>
+
+    <section class="shelf">
+      <div class="shelf-head">
+        <h2>All Magazines</h2>
+        <div id="chips" class="chips" role="tablist" aria-label="Filter by group"></div>
+      </div>
+      <div id="grid" class="grid"></div>
+      <p id="empty" class="empty" hidden>No magazines match your search.</p>
+    </section>
+  </main>
+
+  <footer class="lib-foot">
+    <span id="tagline">{{SITE_TAGLINE}}</span>
+  </footer>
+
+  <script>
+    // old links like /#p=14 opened the first magazine: send them to the featured one
+    if (/p=\d+/.test(location.hash)) { window.__legacyHash = location.hash; }
+  </script>
+  <script src="js/library.js"></script>
+</body>
+</html>

@@ -1,42 +1,66 @@
-# Crowned Eagle Pathfinder Club Magazine: online flipbook
+# Ngong Road Youth Magazines
 
-The online, page-turning edition of the Crowned Eagle Pathfinder Club magazine
-(SDA Church Ngong Road, Nairobi).
+The online magazine library of the youth ministries of **SDA Church Ngong Road, Nairobi**.
+Readers pick a magazine from the shelf and read it in a page-turning viewer: swipe on phones,
+click or use the arrow keys on computers, with contents, page grid, zoom, full screen,
+share links and PDF download. There are no ads and no outside services.
 
 **Live site:** https://ngongroad-youth.github.io/pathfinder-magazine/
 
-Works on phones (swipe), tablets and computers (click, arrow keys). It includes
-a contents list, a page grid, zoom, full screen, share links and a PDF download.
-There are no ads and no outside services: everything lives in this repository.
+---
 
-## Publishing a new version of the magazine
+## Adding a magazine (the Google Sheet way)
 
-1. In InDesign, export the magazine as a PDF: **File > Export > Adobe PDF (Print)**
-   with the **Smallest File Size** preset, or **Adobe PDF (Interactive)**.
-   Keep the file under 100 MB. Bleed and crop marks are trimmed off automatically.
-2. Name it **`magazine.pdf`** and upload it to the root of this repository
-   (GitHub: **Add file > Upload files**, then **Commit changes**).
-3. That's all. A GitHub Action turns the PDF into page images and republishes the
-   site within about 2 minutes. Progress is shown in the **Actions** tab.
+Anyone with edit access to the library Google Sheet can add a magazine:
 
-To change the contents list, edit the `contents` section of `pages.json`.
+1. **Upload the PDF to Google Drive.**
+   Right-click > **Share** > General access: **Anyone with the link** (Viewer) > **Copy link**.
+2. **Add a row to the sheet:**
 
-## One-time setup
+   | Column | What to type |
+   |---|---|
+   | **Show** | `Yes` to publish it (`No` hides it) |
+   | **Title** | Magazine title |
+   | **Edition** | e.g. `December 2026` or `Issue 2` |
+   | **Group** | e.g. `Pathfinders`, `Youth`, `Adventurers`, `Ambassadors` (used for the filter buttons) |
+   | **Date** | `YYYY-MM-DD` (newest appears first) |
+   | **PDF Link** | the Drive link from step 1 |
+   | **Description** | one or two sentences (optional) |
+   | **Contents** | optional, e.g. `2 Welcome; 4 The Dinner; 10 Photo Gallery` |
+   | **Featured** | `Yes` to show it large at the top of the page (optional) |
 
-**Settings > Pages > Build and deployment > Source: GitHub Actions**
+3. **Publish:** the site checks the sheet every 6 hours by itself.
+   To publish straight away, open the **Actions** tab > **Publish magazine library** > **Run workflow**.
+
+**Tips**
+- Export PDFs from InDesign with **Smallest File Size** (bleed and crop marks are trimmed automatically).
+- If a magazine doesn't appear, open the latest run in **Actions** and read **PROBLEMS** at the end of the
+  *Build the library* step. It is usually the Drive sharing setting.
+
+## One-time setup of the Google Sheet
+
+1. Create a Google Sheet and import `templates/library-sheet-template.csv`
+   (**File > Import > Upload > Replace current sheet**). Keep the header row as it is.
+2. Share the sheet (edit access) with the people who will add magazines.
+3. **File > Share > Publish to web** > choose the sheet tab > **Comma-separated values (.csv)** > **Publish**,
+   and copy the link.
+4. Paste that link into `library.config.json` as `"sheet_csv_url"` and commit.
+
+## Other ways to add a magazine
+
+Make a folder `magazines/<short-name>/` with a `meta.json` (copy the one in
+`magazines/crowned-eagle-2026/`) and either a `magazine.pdf` or ready-made `pages/` and `thumbs/` images.
+An optional `logo.jpg` appears in the reader's header.
 
 ## Files
 
 | Path | What it is |
 |---|---|
-| `index.html`, `css/`, `js/` | The flipbook viewer (no external libraries) |
-| `pages.json` | Title, page count, PDF name and contents list |
-| `pages/`, `thumbs/` | Page images (made from `magazine.pdf` automatically) |
-| `assets/crest.jpg` | Club crest |
-| `tools/render_pages.py` | Converts the PDF into page images |
-| `.github/workflows/pages.yml` | Builds and publishes the site |
+| `site/` | Library page, reader template, styles and scripts |
+| `magazines/` | Magazines stored in the repository |
+| `library.config.json` | Site name, address and the Google Sheet link |
+| `tools/build_site.py` | Builds the site into `_site/` (run by GitHub Actions) |
+| `.github/workflows/pages.yml` | Builds and publishes; also runs every 6 hours |
+| `templates/` | Google Sheet template |
 
-## Sharing a specific page
-
-Add `#p=` and a page number to the address, for example
-`https://ngongroad-youth.github.io/pathfinder-magazine/#p=14`.
+To build locally: `pip install pymupdf pillow` then `python tools/build_site.py`, and open `_site/`.
