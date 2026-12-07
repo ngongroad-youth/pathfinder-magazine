@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Crowned Eagle Pathfinder Club Magazine &middot; SDA Church Ngong Road</title>
+  <meta name="description" content="The Crowned Eagle Pathfinder Club magazine: camporees, ceremonies, baptisms and memories from SDA Church Ngong Road, Nairobi.">
+  <meta name="theme-color" content="#0b2a6b">
+
+  <!-- Link previews (WhatsApp, Facebook, etc.). Update the URLs if the site address changes. -->
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Crowned Eagle Pathfinder Club Magazine">
+  <meta property="og:description" content="Flip through our story: camporees, candles, baptisms and a whole lot of Pathfinder spirit.">
+  <meta property="og:image" content="https://ngongroad-youth.github.io/pathfinder-magazine/pages/page-01.jpg">
+  <meta property="og:url" content="https://ngongroad-youth.github.io/pathfinder-magazine/">
+  <meta name="twitter:card" content="summary_large_image">
+
+  <link rel="icon" href="assets/crest.jpg">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Anton&family=Montserrat:wght@400;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/flipbook.css">
+</head>
+<body>
+  <div class="beads" aria-hidden="true"></div>
+
+  <header class="top">
+    <a class="brand" href="./" aria-label="Crowned Eagle Pathfinder Club magazine home">
+      <img src="assets/crest.jpg" alt="" class="crest">
+      <span class="brand-text">
+        <span class="brand-title">Crowned <b>Eagle</b></span>
+        <span class="brand-sub">Pathfinder Club Magazine &middot; SDA Church Ngong Road</span>
+      </span>
+    </a>
+    <div class="top-actions">
+      <a id="btnDownload" class="pill" href="#" download hidden>
+        <svg viewBox="0 0 24 24"><path d="M12 3v12m0 0l-5-5m5 5l5-5M4 21h16"/></svg><span>Download PDF</span>
+      </a>
+      <button id="btnShare" class="pill" type="button">
+        <svg viewBox="0 0 24 24"><path d="M4 12v7a2 2 0 002 2h12a2 2 0 002-2v-7M16 6l-4-4-4 4M12 2v14"/></svg><span>Share</span>
+      </button>
+    </div>
+  </header>
+
+  <main id="stage" aria-label="Magazine">
+    <div id="loading" class="loading">
+      <img src="assets/crest.jpg" alt="">
+      <p>Opening the magazine&hellip;</p>
+    </div>
+    <div id="book" class="book" hidden>
+      <div class="half left"  id="halfL"><img alt=""></div>
+      <div class="half right" id="halfR"><img alt=""></div>
+      <div class="spine" aria-hidden="true"></div>
+    </div>
+    <button class="nav-arrow prev" id="arrowPrev" type="button" aria-label="Previous page">
+      <svg viewBox="0 0 24 24"><path d="M15 4l-8 8 8 8"/></svg>
+    </button>
+    <button class="nav-arrow next" id="arrowNext" type="button" aria-label="Next page">
+      <svg viewBox="0 0 24 24"><path d="M9 4l8 8-8 8"/></svg>
+    </button>
+  </main>
+
+  <nav class="toolbar" aria-label="Magazine controls">
+    <button id="btnFirst" type="button" aria-label="First page"><svg viewBox="0 0 24 24"><path d="M18 5l-7 7 7 7M6 5v14"/></svg></button>
+    <button id="btnPrev" type="button" aria-label="Previous page"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button>
+    <label class="pageno">
+      <input id="pageInput" type="text" inputmode="numeric" aria-label="Go to page" value="1">
+      <span id="pageTotal">/ 36</span>
+    </label>
+    <button id="btnNext" type="button" aria-label="Next page"><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button>
+    <button id="btnLast" type="button" aria-label="Last page"><svg viewBox="0 0 24 24"><path d="M6 5l7 7-7 7M18 5v14"/></svg></button>
+    <span class="sep"></span>
+    <button id="btnContents" type="button" aria-label="Contents"><svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h10"/></svg><span class="lbl">Contents</span></button>
+    <button id="btnThumbs" type="button" aria-label="All pages"><svg viewBox="0 0 24 24"><path d="M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z"/></svg><span class="lbl">Pages</span></button>
+    <button id="btnZoom" type="button" aria-label="Zoom"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="6"/><path d="M20 20l-4.5-4.5M11 8v6M8 11h6"/></svg></button>
+    <button id="btnFull" type="button" aria-label="Full screen"><svg viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
+  </nav>
+
+  <!-- contents panel -->
+  <aside id="panelContents" class="panel" hidden aria-label="Contents">
+    <div class="panel-head"><h2>Contents</h2><button class="close" data-close type="button" aria-label="Close">&times;</button></div>
+    <ol id="contentsList" class="contents"></ol>
+  </aside>
+
+  <!-- thumbnails -->
+  <section id="panelThumbs" class="overlay" hidden aria-label="All pages">
+    <div class="panel-head"><h2>All Pages</h2><button class="close" data-close type="button" aria-label="Close">&times;</button></div>
+    <div id="thumbGrid" class="thumbs"></div>
+  </section>
+
+  <!-- zoom -->
+  <section id="zoom" class="overlay zoom" hidden aria-label="Zoomed page">
+    <div class="panel-head"><h2 id="zoomTitle">Page</h2><button class="close" data-close type="button" aria-label="Close">&times;</button></div>
+    <div id="zoomBody" class="zoom-body"></div>
+  </section>
+
+  <div id="toast" class="toast" role="status" hidden></div>
+
+  <footer class="foot">
+    <span>&ldquo;The love of Christ compels me&rdquo;</span>
+    <span class="dot">&bull;</span>
+    <span>Crowned Eagle Pathfinder Club &middot; SDA Church Ngong Road, Nairobi</span>
+  </footer>
+
+  <script src="js/flipbook.js"></script>
+</body>
+</html>

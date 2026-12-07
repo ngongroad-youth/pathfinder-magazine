@@ -1,0 +1,32 @@
+{
+  "title": "Crowned Eagle Pathfinder Club Magazine",
+  "subtitle": "Special Edition • December 2026",
+  "pages": 36,
+  "pdf": null,
+  "contents": [
+    { "page": 1,  "title": "Cover" },
+    { "page": 2,  "title": "From the Pastor’s Desk" },
+    { "page": 3,  "title": "Contents" },
+    { "page": 4,  "title": "Karibu! From the Director" },
+    { "page": 5,  "title": "About Our Church" },
+    { "page": 6,  "title": "We Are the Crowned Eagles" },
+    { "page": 7,  "title": "Our Crest, Pledge & Law" },
+    { "page": 8,  "title": "Meet Our Leaders" },
+    { "page": 9,  "title": "Our Units" },
+    { "page": 10, "title": "Lighting the Way – Induction 2023" },
+    { "page": 14, "title": "Camping at the Foot of Kilimanjaro – Loitokitok 2023" },
+    { "page": 18, "title": "Raised to New Life – Baptism 2025" },
+    { "page": 20, "title": "Investing in Service – Nakuru 2025" },
+    { "page": 24, "title": "Speak, Lord – World Pathfinder Sabbath 2026" },
+    { "page": 26, "title": "Back to the Mara! – Camporee 2026" },
+    { "page": 27, "title": "Our Journey" },
+    { "page": 28, "title": "Classes & Honors" },
+    { "page": 29, "title": "Spotlight" },
+    { "page": 30, "title": "Soaring on Eagles’ Wings – Devotional" },
+    { "page": 31, "title": "Fun Page" },
+    { "page": 32, "title": "More Moments" },
+    { "page": 34, "title": "Thank You" },
+    { "page": 35, "title": "Memories & Autographs" },
+    { "page": 36, "title": "Back Cover" }
+  ]
+}
