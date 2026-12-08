@@ -30,7 +30,8 @@ ROOT = pathlib.Path(__file__).resolve().parent.parent
 SRC_SITE = ROOT / "site"
 OUT = ROOT / "_site"
 CACHE = ROOT / ".cache" / "render"   # kept between runs by GitHub Actions: unchanged PDFs are not re-rendered
-PAGE_W, THUMB_W = 1240, 248
+PAGE_W, HD_W, THUMB_W = 1600, 2400, 248   # reading size, zoom size, thumbnails (px wide)
+RENDER_VERSION = "v2"                       # change to force every magazine to be re-rendered
 UA = {"User-Agent": "Mozilla/5.0 (magazine-library-builder)"}
 
 problems = []          # shown at the end of the build log
@@ -91,14 +92,18 @@ def render_pdf(pdf_path, out_dir):
     doc = fitz.open(pdf_path)
     (out_dir / "pages").mkdir(parents=True, exist_ok=True)
     (out_dir / "thumbs").mkdir(parents=True, exist_ok=True)
+    (out_dir / "hd").mkdir(parents=True, exist_ok=True)
+    jpg = dict(quality=86, optimize=True, progressive=False, subsampling=0)   # 4:4:4 keeps small text sharp
     for i, page in enumerate(doc, 1):
         trim = page.trimbox
         if trim.width < page.mediabox.width - 1 or trim.height < page.mediabox.height - 1:
             page.set_cropbox(trim)                       # remove bleed and crop marks
-        zoom = PAGE_W / page.rect.width
+        zoom = HD_W / page.rect.width                    # render once, large, straight from the PDF
         pix = page.get_pixmap(matrix=fitz.Matrix(zoom, zoom), alpha=False)
-        img = Image.open(io.BytesIO(pix.tobytes("png"))).convert("RGB")
-        img.save(out_dir / "pages" / f"page-{i:02d}.jpg", quality=82, optimize=True, progressive=True)
+        hd = Image.open(io.BytesIO(pix.tobytes("png"))).convert("RGB")
+        hd.save(out_dir / "hd" / f"page-{i:02d}.jpg", **jpg)
+        img = hd.resize((PAGE_W, round(hd.height * PAGE_W / hd.width)), Image.LANCZOS)
+        img.save(out_dir / "pages" / f"page-{i:02d}.jpg", **jpg)
         t = img.resize((THUMB_W, round(img.height * THUMB_W / img.width)), Image.LANCZOS)
         t.save(out_dir / "thumbs" / f"page-{i:02d}.jpg", quality=75, optimize=True)
     outline = [{"page": p, "title": t} for lvl, t, p in doc.get_toc() if lvl == 1 and p > 0]
@@ -135,17 +140,17 @@ def parse_date(text):
 
 def render_cached(pdf_path, out_dir):
     """render_pdf, but reuse the images from an earlier run if the PDF is unchanged."""
-    key = hashlib.sha256(pdf_path.read_bytes()).hexdigest()[:24] + f"-{PAGE_W}"
+    key = hashlib.sha256(pdf_path.read_bytes()).hexdigest()[:24] + f"-{RENDER_VERSION}-{PAGE_W}-{HD_W}"
     hit = CACHE / key
     used_cache.add(key)
     if (hit / "info.json").exists():
-        for sub in ("pages", "thumbs"):
+        for sub in ("pages", "thumbs", "hd"):
             shutil.copytree(hit / sub, out_dir / sub, dirs_exist_ok=True)
         info = json.loads((hit / "info.json").read_text())
         return info["pages"], info["outline"]
     n, outline = render_pdf(pdf_path, out_dir)
     hit.mkdir(parents=True, exist_ok=True)
-    for sub in ("pages", "thumbs"):
+    for sub in ("pages", "thumbs", "hd"):
         shutil.copytree(out_dir / sub, hit / sub, dirs_exist_ok=True)
     (hit / "info.json").write_text(json.dumps({"pages": n, "outline": outline}))
     return n, outline

@@ -98,6 +98,7 @@ main#stage {
 .leaf {
   position: absolute; top: 0; width: var(--pw); height: var(--ph);
   transform-style: preserve-3d; z-index: 5; pointer-events: none;
+  will-change: transform;
 }
 .leaf.from-right { left: var(--pw); transform-origin: left center; }
 .leaf.from-left  { left: 0;         transform-origin: right center; }
@@ -121,8 +122,8 @@ main#stage {
 .nav-arrow {
   position: absolute; top: 50%; transform: translateY(-50%);
   width: 46px; height: 46px; border-radius: 50%; border: 0; cursor: pointer;
-  background: rgba(255,255,255,.14); color: #fff; display: grid; place-items: center;
-  backdrop-filter: blur(4px); transition: background .2s, opacity .2s;
+  background: rgba(255,255,255,.18); color: #fff; display: grid; place-items: center;
+  transition: background .2s, opacity .2s;
 }
 .nav-arrow:hover { background: rgba(253,194,27,.9); color: var(--navy); }
 .nav-arrow.prev { left: clamp(6px, 2vw, 24px); }
@@ -203,7 +204,7 @@ main#stage {
 .thumbs span { display: block; margin-top: 8px; font-size: 12px; font-weight: 700; opacity: .8; }
 
 .zoom-body { flex: 1; overflow: auto; display: flex; gap: 10px; justify-content: center; align-items: flex-start; padding: 10px; touch-action: pan-x pan-y pinch-zoom; }
-.zoom-body img { width: min(1240px, 96vw); height: auto; border-radius: 3px; box-shadow: 0 10px 30px rgba(0,0,0,.5); background: #fff; }
+.zoom-body img { width: min(1600px, 96vw); height: auto; border-radius: 3px; box-shadow: 0 10px 30px rgba(0,0,0,.5); background: #fff; }
 .zoom-body.two img { width: min(1000px, 48vw); }
 
 .loading { display: flex; flex-direction: column; align-items: center; gap: 14px; opacity: .9; }

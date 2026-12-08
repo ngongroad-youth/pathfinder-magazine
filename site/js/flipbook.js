@@ -12,6 +12,28 @@
   function pad(n) { return (n < 10 ? "0" : "") + n; }
   function src(p) { return "pages/page-" + pad(p) + ".jpg"; }
   function thumb(p) { return "thumbs/page-" + pad(p) + ".jpg"; }
+  function hd(p) { return "hd/page-" + pad(p) + ".jpg"; }
+
+  // decoded-image cache: pages are decoded before a turn starts, so the
+  // animation never stalls while the browser unpacks a big JPEG
+  var cache = {};
+  function ensure(p) {
+    if (!p) { return Promise.resolve(); }
+    if (cache[p]) { return cache[p].ready; }
+    var im = new Image();
+    im.decoding = "async";
+    var ready = new Promise(function (res) {
+      im.onload = function () { (im.decode ? im.decode() : Promise.resolve()).then(res, res); };
+      im.onerror = res;
+    });
+    im.src = src(p);
+    cache[p] = { img: im, ready: ready };
+    return ready;
+  }
+  function ensureAll(list, maxWait) {
+    var all = Promise.all(list.map(ensure));
+    return Promise.race([all, new Promise(function (r) { setTimeout(r, maxWait); })]);
+  }
 
   // ---------------------------------------------------------------- views
   function buildViews() {
@@ -51,10 +73,11 @@
     preload(vi);
   }
   function preload(v) {
-    for (var k = v - 1; k <= v + 2; k++) {
-      if (k < 0 || k >= views.length) { continue; }
-      for (var j = 0; j < 2; j++) { if (views[k][j]) { new Image().src = src(views[k][j]); } }
-    }
+    // nearest pages first: next view, previous view, then two ahead
+    [v + 1, v - 1, v + 2, v + 3].forEach(function (k) {
+      if (k < 0 || k >= views.length) { return; }
+      ensure(views[k][0]); ensure(views[k][1]);
+    });
   }
 
   // ---------------------------------------------------------------- size + mode
@@ -89,8 +112,16 @@
 
   function go(target) {
     if (busy || target === vi || target < 0 || target >= views.length) { return; }
-    var dir = target > vi ? 1 : -1, from = views[vi], to = views[target];
     busy = true;
+    var from = views[vi], to = views[target];
+    // wait (briefly) until every page this turn shows is decoded
+    ensureAll([from[0], from[1], to[0], to[1]], 600).then(function () {
+      requestAnimationFrame(function () { turn(target); });
+    });
+  }
+
+  function turn(target) {
+    var dir = target > vi ? 1 : -1, from = views[vi], to = views[target];
     var leaf = document.createElement("div"), front, back, reverse = false;
     if (mode === "spread") {
       if (dir > 0) { leaf.className = "leaf from-right"; front = from[1]; back = to[0]; setHalf(halfR, to[1]); }
@@ -193,7 +224,14 @@
     body.innerHTML = "";
     var list = [v[0], v[1]].filter(Boolean);
     body.classList.toggle("two", list.length === 2 && window.innerWidth > 900);
-    list.forEach(function (p) { var im = document.createElement("img"); im.src = src(p); im.alt = "Page " + p; body.appendChild(im); });
+    list.forEach(function (p) {
+      var im = document.createElement("img");
+      im.src = src(p);                                   // shows at once (already loaded)
+      var big = new Image();                             // then swap in the sharper zoom image
+      big.onload = function () { im.src = big.src; };
+      big.src = hd(p);
+      im.alt = "Page " + p; body.appendChild(im);
+    });
     $("zoomTitle").textContent = list.length === 2 ? "Pages " + list[0] + "–" + list[1] : "Page " + list[0];
     openPanel("zoom");
   }
