@@ -49,6 +49,17 @@ Photos put directly in the event folder (not in a sub-folder) show as **Highligh
 **More photos later?** Upload them to the folder and publish again. New photos show
 after the next publish.
 
+### Photos already sorted on a computer?
+`tools/Organize-Gallery-Photos.ps1` makes a clean, upload-ready copy of a project folder
+(e.g. the magazine's `PATHFINDER MAGAZINE_FINAL`): numbered folders become collections, only photos
+are copied, backups / previews / duplicates are left out and repaired photos replace their originals.
+The original folder is never changed. Run it in PowerShell:
+
+    powershell -ExecutionPolicy Bypass -File "C:\PATHFINDER MAGAZINE_FINAL\Organize-Gallery-Photos.ps1" -Preview
+
+(`-Preview` only shows the plan; run it again without `-Preview` to make the copy, then upload the new
+`… - GALLERY` folder to Drive.)
+
 ---
 
 ## One-time set-up

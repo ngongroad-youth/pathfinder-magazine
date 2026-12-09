@@ -47,8 +47,9 @@ def folder_id(text):
 
 
 def clean_name(name):
-    """'01 - Parade' -> 'Parade'"""
-    return re.sub(r"^\s*\d+\s*[-_.)]\s*", "", name or "").strip() or name
+    """'01 - Parade' -> 'Parade', '04_Nakuru_Camporee_2025' -> 'Nakuru Camporee 2025'"""
+    clean = re.sub(r"^\s*\d+\s*[-_.)]+\s*", "", name or "")
+    return re.sub(r"\s+", " ", clean.replace("_", " ")).strip() or name
 
 
 class Drive:
