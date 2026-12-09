@@ -2,6 +2,7 @@
 
 Adds a **📚 Magazines** menu to the Google Sheet. **Publish now** rebuilds the
 website straight away (about 1–2 minutes) instead of waiting for the 6-hourly check.
+It sends the magazines (first tab) and the photo galleries (tab named **Galleries**, see ../../GALLERY.md).
 
 ## One-time setup (about 5 minutes)
 

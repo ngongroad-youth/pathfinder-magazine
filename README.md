@@ -7,6 +7,9 @@ share links and PDF download. There are no ads and no outside services.
 
 **Live site:** https://ngongroad-youth.github.io/pathfinder-magazine/
 
+**Photo Gallery:** https://ngongroad-youth.github.io/pathfinder-magazine/gallery/
+Event photos from Google Drive, one sheet row per event. How to post and set up: **[GALLERY.md](GALLERY.md)**.
+
 ---
 
 ## Adding a magazine (the Google Sheet way)
@@ -62,7 +65,8 @@ An optional `logo.jpg` appears in the reader's header.
 | `magazines/` | Magazines stored in the repository |
 | `library.config.json` | Site name, address and the Google Sheet link |
 | `tools/build_site.py` | Builds the site into `_site/` (run by GitHub Actions) |
+| `tools/build_gallery.py` | Builds the photo galleries (Galleries tab + Google Drive), see [GALLERY.md](GALLERY.md) |
 | `.github/workflows/pages.yml` | Builds and publishes; also runs every 6 hours |
-| `templates/` | Google Sheet template |
+| `templates/` | Google Sheet templates (magazines and galleries) |
 
 To build locally: `pip install pymupdf pillow` then `python tools/build_site.py`, and open `_site/`.

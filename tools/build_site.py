@@ -278,7 +278,7 @@ def main():
     cfg = json.loads((ROOT / "library.config.json").read_text(encoding="utf-8"))
     site_url = cfg.get("site_url", "").rstrip("/") + "/"
     shutil.rmtree(OUT, ignore_errors=True)
-    shutil.copytree(SRC_SITE, OUT, ignore=shutil.ignore_patterns("reader.html"))
+    shutil.copytree(SRC_SITE, OUT, ignore=shutil.ignore_patterns("reader.html", "gallery.html"))
     (OUT / ".nojekyll").write_text("")
 
     print("Building magazines:")
@@ -318,6 +318,12 @@ def main():
     })
     (OUT / "index.html").write_text(index, encoding="utf-8")
 
+    # Photo galleries (Galleries tab of the sheet + Google Drive folders): see tools/build_gallery.py
+    sys.path.insert(0, str(ROOT / "tools"))
+    import build_gallery
+    galleries = build_gallery.build(cfg, OUT, site_url, problems, dict(
+        fetch=fetch, parse_date=parse_date, slugify=slugify, yes=yes, fill=fill, esc=esc))
+
     if CACHE.exists():                       # forget page images of PDFs no longer in use
         for d in CACHE.iterdir():
             if d.name not in used_cache:
@@ -327,7 +333,7 @@ def main():
         print("\nPROBLEMS (fix these in the sheet):")
         for p in problems:
             print("  - " + p)
-        if not mags:
+        if not mags and not galleries:
             sys.exit(1)
 
 

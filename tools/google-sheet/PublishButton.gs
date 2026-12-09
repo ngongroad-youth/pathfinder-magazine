@@ -23,20 +23,21 @@ function onOpen() {
     .addToUi();
 }
 
-/** Sends the first sheet's rows as CSV to GitHub, which rebuilds the site (about 1-2 minutes). */
+/** Sends the magazine rows (first tab) and the photo galleries (tab named "Galleries") as CSV to GitHub,
+ *  which rebuilds the site (about 1-2 minutes). */
 function publishNow() {
   var token = PropertiesService.getScriptProperties().getProperty("GITHUB_TOKEN");
   if (!token) { toast_("No GitHub token yet: use Magazines > Set GitHub token"); return; }
-  var sheet = SpreadsheetApp.getActive().getSheets()[0];
-  var rows = sheet.getDataRange().getDisplayValues();
-  var csv = rows.map(function (r) {
-    return r.map(function (c) { return /[",\n]/.test(c) ? '"' + c.replace(/"/g, '""') + '"' : c; }).join(",");
-  }).join("\n");
+  var book = SpreadsheetApp.getActive();
+  var galleries = book.getSheets().filter(function (s) { return /^galleries$/i.test(s.getName().trim()); })[0];
+  var magazines = book.getSheets().filter(function (s) { return s !== galleries; })[0];
+  var payload = { csv: toCsv_(magazines) };
+  if (galleries) payload.galleries_csv = toCsv_(galleries);
   var res = UrlFetchApp.fetch("https://api.github.com/repos/" + REPO + "/dispatches", {
     method: "post",
     contentType: "application/json",
     headers: { Authorization: "Bearer " + token, Accept: "application/vnd.github+json" },
-    payload: JSON.stringify({ event_type: EVENT, client_payload: { csv: csv } }),
+    payload: JSON.stringify({ event_type: EVENT, client_payload: payload }),
     muteHttpExceptions: true
   });
   if (res.getResponseCode() === 204) {
@@ -82,6 +83,12 @@ function delayedPublish_() {
     if (t.getHandlerFunction() === "delayedPublish_") ScriptApp.deleteTrigger(t);
   });
   publishNow();
+}
+
+function toCsv_(sheet) {
+  return sheet.getDataRange().getDisplayValues().map(function (r) {
+    return r.map(function (c) { return /[",\n]/.test(c) ? '"' + c.replace(/"/g, '""') + '"' : c; }).join(",");
+  }).join("\n");
 }
 
 function toast_(msg) {
