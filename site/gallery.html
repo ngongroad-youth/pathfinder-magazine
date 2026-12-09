@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>{{PAGE_TITLE}}</title>
+  <meta name="description" content="{{DESC}}">
+  <!-- Event photos (often of children): kept out of search engines. Share the link instead. -->
+  <meta name="robots" content="noindex, follow">
+  <meta name="theme-color" content="#0b2a6b">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="{{PAGE_TITLE}}">
+  <meta property="og:description" content="{{DESC}}">
+  <meta property="og:image" content="{{OG_IMAGE}}">
+  <meta property="og:url" content="{{URL}}">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="icon" href="{{ROOT}}assets/logo.svg">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="preconnect" href="https://lh3.googleusercontent.com">
+  <link href="https://fonts.googleapis.com/css2?family=Anton&family=Montserrat:wght@400;600;700&family=Lora:ital@1&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="{{ROOT}}css/gallery.css">
+</head>
+<body data-slug="{{SLUG}}" data-root="{{ROOT}}" data-site="{{SITE_TITLE}}" data-church="{{CHURCH}}" data-whatsapp="{{WHATSAPP}}">
+  <div class="beads" aria-hidden="true"></div>
+  <div id="app" aria-live="polite">
+    <div class="loading-page"><span class="spinner" aria-hidden="true"></span><span>Loading photos…</span></div>
+  </div>
+  <noscript><p class="msg">Please turn on JavaScript to see the photos.</p></noscript>
+  <script src="{{ROOT}}js/gallery.js"></script>
+</body>
+</html>

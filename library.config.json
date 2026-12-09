@@ -3,5 +3,8 @@
   "site_tagline": "Stories, camps and celebrations from the young people of SDA Church Ngong Road, Nairobi",
   "church": "SDA Church Ngong Road • Nairobi",
   "site_url": "https://ngongroad-youth.github.io/pathfinder-magazine/",
-  "sheet_csv_url": "https://docs.google.com/spreadsheets/d/e/2PACX-1vQcHGCQh8bHwQHulSYRYU3rlo5GdT46vdG0J7SsDFpds711usy-m4yauyafaeLTLE2x7aUVkhk9jSK9/pub?output=csv"
+  "sheet_csv_url": "https://docs.google.com/spreadsheets/d/e/2PACX-1vQcHGCQh8bHwQHulSYRYU3rlo5GdT46vdG0J7SsDFpds711usy-m4yauyafaeLTLE2x7aUVkhk9jSK9/pub?output=csv",
+  "gallery_csv_url": "",
+  "gallery_whatsapp": "",
+  "gallery_sort": "name"
 }
